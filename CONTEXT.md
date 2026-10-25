@@ -111,6 +111,14 @@ _Avoid_: Capability model, function map
 **Assumption**:
 An analysis statement without evidence, marked `Assumption` and listed as an open question with the role to ask. Never presented as fact.
 
+**Outcome**:
+What will be true for the business once the change is made (e.g. "every critical alert becomes an incident with no manual step"), written in the future state from evidence. Solution-neutral; business requirements are drafted from it separately.
+_Avoid_: Objective, goal, benefit
+
+**Target measure**:
+The value a baseline measure should reach and by when, taken only from evidence; `TBD` until the sponsor or the measure's owner gives it.
+_Avoid_: Target KPI, goal
+
 **Gap**:
 The difference between the current state and the future state that the change must close, with an ID (e.g. `IMT-GP-003`). Business requirements may trace to it.
 
