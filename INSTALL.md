@@ -1,47 +1,54 @@
-# Installing BA-skills
+# Installing BA-Skills
 
-Each skill is a folder under `skills/` holding a `SKILL.md` plus `references/` and `templates/`. Install the **whole folder** of every skill you want; the skill reads the files beside it.
+Every skill lives as a self-contained folder under [`skills/`](skills/ba-discovery/SKILL.md) with a standard `SKILL.md` and its own `references/`. Copy or symlink the 6 folders into your agent tool's skills directory.
 
-Get the library first:
+## Tool Paths
 
-```
-git clone https://github.com/ImaginaryBA/BA-skills
-```
+| Tool | Global (all projects) | Project-local (single repo) |
+| :--- | :--- | :--- |
+| **Antigravity** | `~/.agents/skills/` *(or `~/.gemini/config/skills/`)* | `<repo>/.agents/skills/` |
+| **Claude Code** | `~/.claude/skills/` | `<repo>/.claude/skills/` |
+| **Codex** | `~/.codex/skills/` | `<repo>/.agents/skills/` |
+| **Cursor** | `~/.cursor/skills/` | `<repo>/.cursor/skills/` |
 
-Skill locations differ by tool and change between versions. The paths below were current when written; if a skill does not appear, check your tool's documentation for its skills folder.
+## Install Commands
 
-## Agentic runtimes
+### macOS / Linux
 
-Copy (or symlink) every folder in `BA-skills/skills/` into the tool's skills folder, then restart the tool. Use the user-level folder to have the skills in every initiative, or the project folder to scope them to one workspace.
-
-| Tool | User-level folder | Project folder |
-|---|---|---|
-| Claude Code | `~/.claude/skills/` | `<workspace>/.claude/skills/` |
-| Codex | `~/.codex/skills/` | — |
-| Antigravity | `~/.gemini/config/skills/` | `<workspace>/.agents/skills/` |
-| Pi | `~/.pi/agent/skills/` or `~/.agents/skills/` | `<workspace>/.pi/skills/` or `<workspace>/.agents/skills/` |
-
-Example (Claude Code, macOS or Linux):
-
-```
+```bash
+# Example: global install for Claude Code
 mkdir -p ~/.claude/skills
-cp -R BA-skills/skills/* ~/.claude/skills/
+cp -R skills/ba-* ~/.claude/skills/
+
+# Example: global install for Antigravity
+mkdir -p ~/.agents/skills
+cp -R skills/ba-* ~/.agents/skills/
 ```
 
-Check: open your initiative's folder in the tool and ask "Use ask-ba: where am I?".
+### Windows (PowerShell)
 
-## Chat runtimes (Open WebUI)
+```powershell
+# Example: global install for Antigravity
+New-Item -ItemType Directory -Force "$HOME\.agents\skills" | Out-Null
+Copy-Item -Recurse -Force ".\skills\ba-*" "$HOME\.agents\skills\"
 
-Open WebUI imports a skill as one markdown file, so each skill is also published as a single file with its references and templates included: `dist/open-webui/<skill>.md`.
+# Example: global install for Claude Code
+New-Item -ItemType Directory -Force "$HOME\.claude\skills" | Out-Null
+Copy-Item -Recurse -Force ".\skills\ba-*" "$HOME\.claude\skills\"
+```
 
-1. In Open WebUI, open **Workspace → Skills** and choose **Import**.
-2. Select a file from `BA-skills/dist/open-webui/`; its name and description fill in from the file. Repeat for each skill you want.
-3. In a chat, type `$` and pick the skill to load it, then attach the workspace files the skill asks for (`ask-ba` lists them).
+*(Tip: use symlinks instead of copying if you want local edits to this repo to take effect immediately across projects.)*
 
-Open WebUI cannot write files: each skill prints every file it creates or changes as a block headed `Save as: <path>`. Save each block into your workspace folder.
+## Optional: Per-Project Context (`AGENTS.md` / `CLAUDE.md`)
 
-Only use Open WebUI for an initiative whose `INITIATIVE.md` lists it as a cleared runtime.
+Keep your BA methodology in these global skills and keep per-project files thin (< 60 lines). Copy [`templates/project-AGENTS.md`](templates/project-AGENTS.md) into a project repo to define only its domain glossary, personas, technical/compliance guardrails, and where its BA docs live.
 
-## Updating
+## Verify Installation
 
-Pull the latest library and copy the skill folders again. Each skill's version is in its `SKILL.md` header, and every file a skill writes records the skill and version that produced it.
+1. Run the structural check in this repo:
+
+   ```bash
+   node scripts/validate_skills.mjs
+   ```
+
+2. Open any project folder in your agent tool and invoke a skill (e.g., *"Use `ba-discovery` to clarify this stakeholder request..."*).
