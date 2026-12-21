@@ -32,7 +32,7 @@ Ask the user which fixes to apply—and **for each proposed edit to a `Requireme
 
 ## Mechanical Status & Reset Rules
 
-- **Default mechanical reset:** Any edit to a requirement's **`Requirement`** or **`Acceptance / Measure`** cell **automatically resets `Status` to `Draft`** and adds `- [ ] **<ID> (Re-validate with SH):** <what changed>` under `## Open Questions`—**unless the human BA explicitly marks the edit as a clarification**. Never make that call unilaterally.
+- **Default mechanical reset:** Any edit to a requirement's **`Requirement`** or **`Acceptance / Measure`** cell **automatically resets `Status` to `Draft`** and adds `- [ ] **<ID> (Re-validate with SH):** <what changed>` under `## Open Questions`—**unless the human BA explicitly marks the edit as a clarification**. Never make that call unilaterally. Requirement IDs owned by another register are never changed by a verify pass, even when the brief finds them inconsistent: raise it as an open question for the register's owner.
 - **Stale-story protection:** Whenever verification resets a requirement back to `Draft` and `stories*.md` exists, check `stories*.md` immediately and flag/revert any `Ready` story tracing to that `Draft` requirement back to `Draft`.
 - **Marking `Verified`:** Only items currently `Validated` with zero `[Proposed` / `[TBD` tags and zero unchecked (`- [ ]`) open questions may advance to `Verified`. Warn (do not block) if a `Verified` item's parent `BO-xx` in `need.md` is still unconfirmed.
 - **Update notes & footer:** Record confirmed technical constraints/decisions concisely under `## Verification Notes` in `requirements*.md` and recompute the `Status:` counts in the 1-line footer accurately.

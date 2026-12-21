@@ -25,7 +25,7 @@ Read [ai-spec-template.md](references/ai-spec-template.md) before generating `ai
 1. **Generated-only artifact (never hand-edited):** Always include the top banner:
    `> **Generated artifact (ba-ai-spec). Do not hand-edit.** Update upstream requirements/stories and regenerate.`
    When upstream requirements or stories change, regenerate `ai-spec.md` cleanly from source rather than patching prose.
-2. **Reference by ID — never copy prose:** Never duplicate user story narratives or full acceptance criteria text into `ai-spec.md`. Reference `REQ-01`, `NFR-01`, `TR-01`, `US-01`, and `AC-1..n` by ID so `ai-spec.md` cannot silently drift from `stories.md` or `requirements.md`.
+2. **Reference by ID — never copy prose:** Never duplicate user story narratives or full acceptance criteria text into `ai-spec.md`. Reference `REQ-01`, `NFR-01`, `TR-01`, `US-01`, and `AC-1..n` by ID so `ai-spec.md` cannot silently drift from `stories.md` or `requirements.md`. Where the IDs are owned by another register, cite them exactly as written.
 3. **Never build unvalidated `Draft` items:** Include only `Validated` or `Verified` requirements (and their `Ready` stories) under **Implement**. Explicitly list any remaining `Draft` requirements under **Deferred (Draft — do not implement)** so the coding agent never builds guesses.
 4. **Explicit non-goals & boundaries:** Always include a concrete **Do NOT touch** list (files, modules, schemas, or out-of-scope features from `need.md`) to prevent agent scope drift.
 5. **No silent behavior invention:** If generating contracts or error handling reveals a missing business rule or technical ambiguity, stop and flag it (or add an Open Question back in `requirements.md`) instead of silently deciding business behavior.

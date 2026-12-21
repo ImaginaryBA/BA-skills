@@ -23,7 +23,7 @@ Adapt automatically to what the user provides:
 
 ## Workflow
 
-1. **Read existing context:** Check the initiative folder for an existing `need.md` and any files in `notes/` so you never re-ask answered questions.
+1. **Read existing context:** Check the initiative folder for an existing `need.md` and any files in `notes/` so you never re-ask answered questions. If the folder has the v1 layout (`INITIATIVE.md` and no `need.md`), convert it first with the v1-to-v2 path in `ba-requirements/references/v1-to-v2-conversion.md`: `need.md` is written from `INITIATIVE.md`, and each v1 business requirement becomes one `BO-xx`, with the mapping recorded.
 2. **Ask only blocking questions (max 3–5):** If essential facts are missing (core pain, who is affected, desired outcome/metric, hard scope boundary), ask at most 3–5 crisp numbered questions in one turn. Skip questions already answered by the input. If the user says "draft now" or provides rich notes, skip straight to step 3.
 3. **Preserve multi-session notes (optional `notes/`):** When ingesting raw notes, emails, or transcripts from a session, write a concise summary to `notes/YYYY-MM-DD-<session>.md` (key facts, pain points, constraints, open questions attributed to roles). Link it in the `**Notes:**` line of `need.md`. For a single simple prompt with no raw notes, skip `notes/`.
 4. **Draft or update `need.md` in place:** Follow [need-template.md](references/need-template.md) strictly:
