@@ -17,9 +17,10 @@ import { fileURLToPath } from "node:url";
 const MAX_SKILL_LINES = 110;
 const MAX_NEED_WORDS = 400;
 
-const REQ_ID_RE = /\b(?:[A-Z0-9]+-)?(?:REQ|NFR|TR)-\d+\b/g;
-const REQ_ID_EXACT_RE = /^(?:[A-Z0-9]+-)?(?:REQ|NFR|TR)-\d+$/;
 const BO_ID_RE = /\bBO-\d+\b/g;
+// Header line declaring requirement IDs owned by another register, e.g.
+// **External IDs:** `TEAM-(?:FR|NFR|TR)-\d{3}` · team register, owned by the dev lead
+const EXTERNAL_IDS_RE = /^\*\*External IDs:\*\*\s*`([^`]+)`/gim;
 const PLACEHOLDER_TAG_RE = /\[(?:Proposed|TBD)\b/i;
 
 const REQUIRED_REQ_COLUMNS = [
@@ -48,6 +49,33 @@ function createReport() {
     },
   };
 }
+
+// Build the requirement ID matchers for a workspace: the v2 formats plus any
+// patterns its requirements files declare under **External IDs:**.
+function makeIdMatchers(externalPatterns = []) {
+  const parts = ["(?:[A-Z0-9]+-)?(?:REQ|NFR|TR)-\\d+", ...externalPatterns.map((p) => `(?:${p})`)];
+  const alt = parts.join("|");
+  return { find: new RegExp(`\\b(?:${alt})\\b`, "g"), exact: new RegExp(`^(?:${alt})$`) };
+}
+
+function readExternalIdPatterns(reqFiles, report) {
+  const patterns = [];
+  for (const rf of reqFiles) {
+    const text = fs.readFileSync(rf, "utf8");
+    for (const m of text.matchAll(EXTERNAL_IDS_RE)) {
+      const src = m[1].trim();
+      try {
+        new RegExp(src);
+        patterns.push(src);
+      } catch (e) {
+        report.error(`${path.basename(rf)}: invalid External IDs pattern '${src}': ${e.message}`);
+      }
+    }
+  }
+  return patterns;
+}
+
+const DEFAULT_IDS = makeIdMatchers();
 
 function findAll(text, regex) {
   return [...text.matchAll(regex)].map((m) => m[0]);
@@ -247,7 +275,7 @@ function parseNeedFile(needPath, report) {
   return unconfirmedBos;
 }
 
-function parseRequirementsFile(reqPath, unconfirmedBos, report) {
+function parseRequirementsFile(reqPath, unconfirmedBos, report, ids = DEFAULT_IDS) {
   const text = fs.readFileSync(reqPath, "utf8");
   const baseName = path.basename(reqPath);
   const tables = parseMarkdownTables(text);
@@ -269,7 +297,7 @@ function parseRequirementsFile(reqPath, unconfirmedBos, report) {
     const col = Object.fromEntries(headers.map((h, idx) => [h, idx]));
     for (const cells of dataRows) {
       const reqId = cells[col["id"]].replace(/`/g, "").trim();
-      if (!REQ_ID_EXACT_RE.test(reqId)) continue;
+      if (!ids.exact.test(reqId)) continue;
 
       const status = cells[col["status"]].replace(/`/g, "").trim();
       const row = {
@@ -295,7 +323,9 @@ function parseRequirementsFile(reqPath, unconfirmedBos, report) {
   }
 
   if (!rows.length) {
-    report.error(`${baseName}: no requirement rows (REQ/NFR/TR) found`);
+    report.error(
+      `${baseName}: no requirement rows (REQ/NFR/TR, or IDs declared under **External IDs:**) found`
+    );
     return rows;
   }
 
@@ -304,7 +334,7 @@ function parseRequirementsFile(reqPath, unconfirmedBos, report) {
   const openQuestionReqIds = new Set();
   for (const line of oqSection.split(/\r?\n/)) {
     if (/^\s*-\s+\[\s\]/.test(line)) {
-      for (const rid of findAll(line, REQ_ID_RE)) openQuestionReqIds.add(rid);
+      for (const rid of findAll(line, ids.find)) openQuestionReqIds.add(rid);
     }
   }
 
@@ -368,7 +398,7 @@ function parseRequirementsFile(reqPath, unconfirmedBos, report) {
   return rows;
 }
 
-function parseStoriesFile(storiesPath, pairedReqs, allReqsById, report) {
+function parseStoriesFile(storiesPath, pairedReqs, allReqsById, report, ids = DEFAULT_IDS) {
   const text = fs.readFileSync(storiesPath, "utf8");
   const baseName = path.basename(storiesPath);
   const tracedInFile = new Set();
@@ -388,7 +418,7 @@ function parseStoriesFile(storiesPath, pairedReqs, allReqsById, report) {
 
     const tracesM = body.match(/\*\*Traces to:\*\*\s*([^\n|]+)/i);
     const statusM = body.match(/\*\*Status:\*\*\s*([A-Za-z]+)/i);
-    const tracedIds = tracesM ? findAll(tracesM[1], REQ_ID_RE) : [];
+    const tracedIds = tracesM ? findAll(tracesM[1], ids.find) : [];
     const storyStatus = statusM ? statusM[1].trim() : "";
 
     if (!tracedIds.length) {
@@ -461,7 +491,7 @@ function parseStoriesFile(storiesPath, pairedReqs, allReqsById, report) {
   return tracedInFile;
 }
 
-function validateAiSpec(aiSpecPath, allReqs, report) {
+function validateAiSpec(aiSpecPath, allReqs, report, ids = DEFAULT_IDS) {
   if (!fs.existsSync(aiSpecPath)) {
     report.info("ai-spec.md not present — skipped");
     return;
@@ -476,7 +506,7 @@ function validateAiSpec(aiSpecPath, allReqs, report) {
     );
   }
 
-  const referencedIds = new Set(findAll(text, REQ_ID_RE));
+  const referencedIds = new Set(findAll(text, ids.find));
   const eligibleIds = allReqs
     .filter((r) => r.status === "Validated" || r.status === "Verified")
     .map((r) => r.reqId);
@@ -491,7 +521,7 @@ function validateAiSpec(aiSpecPath, allReqs, report) {
 
   const implMatch = text.match(/^\s*-\s*\*\*Implement:\*\*\s*(.+)$/im);
   if (implMatch) {
-    const implIds = findAll(implMatch[1], REQ_ID_RE);
+    const implIds = findAll(implMatch[1], ids.find);
     const badDrafts = [...new Set(implIds.filter((id) => draftIds.has(id)))].sort();
     if (badDrafts.length) {
       report.error(
@@ -519,10 +549,12 @@ function validateWorkspace(wsPath, report) {
     .sort()
     .map((f) => path.join(wsPath, f));
 
+  const ids = makeIdMatchers(readExternalIdPatterns(reqFiles, report));
+
   const reqsByFile = new Map();
   const allReqs = [];
   for (const rf of reqFiles) {
-    const parsed = parseRequirementsFile(rf, unconfirmedBos, report);
+    const parsed = parseRequirementsFile(rf, unconfirmedBos, report, ids);
     reqsByFile.set(path.basename(rf), parsed);
     allReqs.push(...parsed);
   }
@@ -543,11 +575,11 @@ function validateWorkspace(wsPath, report) {
       const feature = name.slice("stories-".length, -".md".length);
       paired = reqsByFile.get(`requirements-${feature}.md`) || allReqs;
     }
-    parseStoriesFile(sf, paired, allReqsById, report);
+    parseStoriesFile(sf, paired, allReqsById, report, ids);
   }
 
   if (reqFiles.length) {
-    validateAiSpec(path.join(wsPath, "ai-spec.md"), allReqs, report);
+    validateAiSpec(path.join(wsPath, "ai-spec.md"), allReqs, report, ids);
     report.info(
       `Validated workspace ${path.basename(wsPath)}: ${allReqs.length} requirements across ${reqFiles.length} file(s)`
     );
@@ -751,13 +783,45 @@ function runSelfTests() {
     []
   );
 
+  // 15. Externally owned IDs declared in the header -> PASS (requirements, open questions, stories)
+  const extHeader = "**External IDs:** `ACME-(?:FR|NFR|TR)-\\d{3}` · team register, owned by the dev lead\n\n";
+  const extReqs = baseReqs
+    .replace("# Requirements: Test\n\n", "# Requirements: Test\n\n" + extHeader)
+    .replaceAll("REQ-01", "ACME-FR-001");
+  const extStories = baseStories.replaceAll("REQ-01", "ACME-FR-001");
+  check("external-ids-declared-pass", { "need.md": baseNeed, "requirements.md": extReqs, "stories.md": extStories }, [], []);
+
+  // 16. Same IDs without the declaration -> FAIL (rows are not recognised)
+  check(
+    "external-ids-undeclared-fail",
+    { "need.md": baseNeed, "requirements.md": baseReqs.replaceAll("REQ-01", "ACME-FR-001") },
+    ["no requirement rows"]
+  );
+
+  // 17. Declared external ID still under the anti-rubber-stamping gate
+  check(
+    "external-ids-gate-still-applies",
+    {
+      "need.md": baseNeed,
+      "requirements.md": extReqs.replace("- *(None)*", "- [ ] **ACME-FR-001 (Ops):** Confirm rule."),
+    },
+    ["has an unchecked Open Question"]
+  );
+
+  // 18. Invalid External IDs pattern -> FAIL
+  check(
+    "external-ids-invalid-pattern-fails",
+    { "need.md": baseNeed, "requirements.md": extReqs.replace("ACME-(?:FR|NFR|TR)", "ACME-(FR") },
+    ["invalid External IDs pattern"]
+  );
+
   if (failures.length) {
     console.error(`SELF-TEST FAILED (${failures.length} failure(s)):`);
     for (const f of failures) console.error(`  FAIL: ${f}`);
     return 1;
   }
 
-  console.log("SELF-TEST PASSED: all 14 positive/negative rule tests passed.");
+  console.log("SELF-TEST PASSED: all 18 positive/negative rule tests passed.");
   return 0;
 }
 

@@ -22,7 +22,7 @@ Read [stories-template.md](references/stories-template.md) and [invest-examples.
 
 ## Decomposition Rules
 
-1. **Read upstream:** Load `requirements*.md` (and `need.md` for user roles). For feature-split initiatives (`requirements-<feature>.md`), write matching `stories-<feature>.md` using `<FEAT>-US-01` IDs.
+1. **Read upstream:** Load `requirements*.md` (and `need.md` for user roles). For feature-split initiatives (`requirements-<feature>.md`), write matching `stories-<feature>.md` using `<FEAT>-US-01` IDs. Requirement IDs owned by another register (see `ba-requirements`) are cited exactly as written in `Traces to:`, never renumbered or reformatted; the same holds for story IDs that tickets already cite.
 2. **Slice vertically:**
    - **Functional (`REQ-xx`):** 1 or more vertical stories per requirement; split any story that spans multiple distinct flows or fails **Small**.
    - **Non-Functional (`NFR-xx`):** Fold into Acceptance Criteria of the stories they constrain (listing the `NFR-xx` ID in `Traces to:`), or create a standalone enabler story only when cross-cutting.

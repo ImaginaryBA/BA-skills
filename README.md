@@ -45,7 +45,9 @@ Default (flat folder, up to ~25 requirements):
 └── ai-spec.md           # Optional: generated coding-agent spec
 ```
 
-**Scaling past ~25 requirements:** Split into `requirements-<feature>.md` and `stories-<feature>.md` using feature-prefixed IDs (`AUTH-REQ-01`, `AUTH-US-01`) so feature files stay collision-free without a central ID register.
+**Scaling past ~25 requirements:** Split into `requirements-<feature>.md` and `stories-<feature>.md` using feature-prefixed IDs (`AUTH-REQ-01`, `AUTH-US-01`) so feature files stay collision-free without a central ID register. When another register already owns the IDs, keep them as written and declare them with an `**External IDs:**` line in the file header (see `ba-requirements`); the skills never renumber them.
+
+**Converting a v1 workspace:** `ba-requirements` has a conversion mode that moves a v1 folder (`INITIATIVE.md`, `requirements/`, `elicitation/`) into the v2 layout without adding, removing, rewording or renumbering anything.
 
 ## Quick Start
 
